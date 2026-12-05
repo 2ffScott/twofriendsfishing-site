@@ -750,7 +750,7 @@ function renderWeather(weather) {
       ["Perch", weather.species_perch],
       ["Musky", weather.species_musky]
     ].map(function (pair) {
-      return '<span class="species-tag">' + pair[0] + " — " + pair[1] + "</span>";
+      return '<span class="species-tag">' + pair[0] + " — " + (pair[1] || "Moderate") + "</span>";
     }).join("");
   }
 }
