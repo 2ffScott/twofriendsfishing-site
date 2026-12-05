@@ -166,6 +166,7 @@
         <input id="wx-zip-input" inputmode="numeric" maxlength="10" placeholder="ZIP code for your waters" aria-label="ZIP code">
         <button type="submit">Get local forecast</button>
         <button type="button" id="wx-geo-btn">Use my location</button>
+        <button type="button" id="wx-spots-btn">Nearby reports</button>
       </form>
       <p id="wx-zip-error" class="wx-zip-error" hidden></p>
     </div>
@@ -193,6 +194,19 @@
     <div class="wx-disclaimer">Data sourced from NOAA/NWS public feeds &bull; Bite forecast is editorial, not guaranteed &bull; Always check local conditions</div>
   </div>
 </section>
+
+<!-- NEARBY FISHING REPORTS POPUP -->
+<div class="spots-modal" id="spotsModal" hidden>
+  <div class="spots-backdrop" data-close-spots></div>
+  <div class="spots-card" role="dialog" aria-modal="true" aria-labelledby="spotsTitle">
+    <button class="spots-close" type="button" data-close-spots aria-label="Close">&times;</button>
+    <div class="section-tag">Public fishing reports</div>
+    <h3 id="spotsTitle">FISHING NEAR <span id="spotsLocation">YOU</span></h3>
+    <p class="spots-sub">Waters near you, with links to live public fishing reports &mdash; open one to see what&rsquo;s biting right now.</p>
+    <div id="spotsList" class="spots-list"></div>
+    <p class="spots-foot">Reports come from public sources (Lake-Link, Fishbrain, Windy.app, Napp, Cast &amp; Scan, Fishing Report Hub). Always check local conditions and Wisconsin DNR regulations before you go.</p>
+  </div>
+</div>
 
 <!-- FISH MAP -->
 <section class="fishmap" id="fishmap">
@@ -524,11 +538,28 @@ function _skyCoverNow(grid, now) {
   return null;
 }
 function _biteScore(d) {
+  // Baseline 5.0 is a truly neutral day. Every factor is balanced: good
+  // conditions add, poor conditions subtract, middling conditions add nothing.
+  // The old version only ever added on pressure — rising pressure scored
+  // +0.5 and steady +0.25 — which pulled every ordinary day upward.
+  // Conventional wisdom behind each factor:
+  // - Pressure: a falling barometer ahead of a front is the strongest
+  //   feeding trigger there is; a rising barometer behind a front shuts
+  //   fish down. Steady pressure is neutral.
+  // - Cloud cover: low light has fish roaming; bright sun pushes them
+  //   tight to cover.
+  // - Temperature: 55-70F is prime for most species; extremes shut the bite down.
+  // - Wind: a light chop stacks bait on windblown banks; flat calm or a
+  //   hard blow both hurt.
+  // - Low light: dawn and dusk are the prime feeding windows.
+  // - Moon: full and new moons line up slightly stronger feeding.
+  // - Rain: light rain can turn fish on; heavy rain and storms muddy the
+  //   water and make it unsafe.
   var s = 5.0;
   if (d.trendPer3h <= -0.06) s += 2.0;
-  else if (d.trendPer3h < -0.01) s += 1.5;
-  else if (d.trendPer3h > 0.01) s += 0.5;
-  else s += 0.25;
+  else if (d.trendPer3h < -0.01) s += 1.0;
+  else if (d.trendPer3h > 0.06) s -= 1.0;
+  else if (d.trendPer3h > 0.01) s -= 0.5;
   // Cloud cover: numeric % from the NWS gridpoint forecast when available,
   // otherwise the station observation text. Overcast is prime — low light
   // has fish roaming — while bluebird skies push them tight to cover.
@@ -539,7 +570,8 @@ function _biteScore(d) {
     else if (d.cloudCover < 15) s -= 0.5;
   } else if (/overcast|cloudy|cloud/.test(sky)) s += 1.0;
   else if (/clear|fair/.test(sky)) s -= 0.5;
-  if (/rain|shower|thunder|drizzle/.test(sky)) s += 0.5;
+  if (/thunder|heavy rain|torrential/.test(sky)) s -= 0.5;
+  else if (/rain|shower|drizzle/.test(sky)) s += 0.5;
   if (d.windMph >= 5 && d.windMph <= 15) s += 0.5;
   else if (d.windMph < 3) s -= 0.5;
   else if (d.windMph > 20) s -= 1.0;
@@ -569,7 +601,8 @@ function _speciesRatings(d, score) {
   if (cloudBonus) { w += cloudBonus; sm += cloudBonus; l += cloudBonus; }
   if (d.windMph >= 8 && d.windMph <= 18) { w += 0.5; np += 0.5; }
   if (d.tempF > 72) { p += 1; m += 0.5; }
-  if (d.tempF < 40) { m -= 1; sm -= 0.5; }
+  if (d.tempF > 75) { w -= 0.5; }
+  if (d.tempF < 40) { m -= 1; sm -= 0.5; p -= 0.5; }
   // Largemouth: warm-water ambush, best 60–78°F, hunts hardest in low light
   if (d.tempF >= 60 && d.tempF <= 78) l += 1.25;
   else if (d.tempF >= 52 && d.tempF < 60) l += 0.5;
@@ -593,7 +626,9 @@ function _speciesRatings(d, score) {
 }
 function _biteCopy(d) {
   var bits = [], sky = (d.sky || "").toLowerCase();
-  if (d.trendPer3h < -0.01) bits.push("Falling barometric pressure is setting up well for active feeding windows.");
+  if (d.trendPer3h <= -0.06) bits.push("Pressure is dropping fast ahead of the front — the feeding window is open now.");
+  else if (d.trendPer3h < -0.01) bits.push("Falling barometric pressure is setting up well for active feeding windows.");
+  else if (d.trendPer3h > 0.06) bits.push("Pressure is climbing fast behind the front — expect a tough, slow bite today.");
   else if (d.trendPer3h > 0.01) bits.push("Rising pressure behind the front usually means a steadier, midday bite — work it slow.");
   else bits.push("Steady pressure should keep fish on a predictable pattern today.");
   if (d.cloudCover != null) {
@@ -766,6 +801,7 @@ function loadWeatherFor(label, lat, lon) {
     var finalLabel = w._label || label;
     setWxLabel(finalLabel);
     saveWxLoc({ label: finalLabel, lat: lat, lon: lon });
+    TFF_SPOTS.current = { lat: lat, lon: lon, label: finalLabel };
     return w;
   });
 }
@@ -798,7 +834,9 @@ function fetchLiveWeather() {
       var pl = (z.places || [])[0];
       if (!pl) throw new Error("zip");
       var label = pl["place name"] + ", " + pl.state;
-      return loadWeatherFor(label, parseFloat(pl.latitude), parseFloat(pl.longitude));
+      return loadWeatherFor(label, parseFloat(pl.latitude), parseFloat(pl.longitude)).then(function () {
+        showSpotsPopup(parseFloat(pl.latitude), parseFloat(pl.longitude), label);
+      });
     }).catch(function () { showErr("Couldn\u2019t find that ZIP \u2014 try another."); setWxLabel(prevLabel); });
   });
   var geo = document.getElementById("wx-geo-btn");
@@ -808,10 +846,74 @@ function fetchLiveWeather() {
       clearErr(); setWxLabel("Locating…");
       navigator.geolocation.getCurrentPosition(function (pos) {
         loadWeatherFor("Your location", pos.coords.latitude, pos.coords.longitude)
+          .then(function () { showSpotsPopup(pos.coords.latitude, pos.coords.longitude, "Your location"); })
           .catch(function () { showErr("Couldn\u2019t load weather for your location."); });
       }, function () { showErr("Location access was denied."); }, { timeout: 10000 });
     });
   }
+})();
+
+/* ── Nearby fishing reports ── */
+var TFF_SPOTS = { data: null, current: null };
+function _haversineMiles(lat1, lon1, lat2, lon2) {
+  var R = 3958.8, toRad = Math.PI / 180;
+  var dLat = (lat2 - lat1) * toRad, dLon = (lon2 - lon1) * toRad;
+  var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+function showSpotsPopup(lat, lon, label) {
+  var modal = document.getElementById("spotsModal");
+  var list = document.getElementById("spotsList");
+  var locEl = document.getElementById("spotsLocation");
+  if (!modal || !list) return;
+  TFF_SPOTS.current = { lat: lat, lon: lon, label: label };
+  if (locEl) locEl.textContent = (label || "YOU").toUpperCase();
+  var spots = (TFF_SPOTS.data || []).map(function (sp) {
+    sp._dist = _haversineMiles(lat, lon, sp.lat, sp.lon);
+    return sp;
+  }).filter(function (sp) { return sp._dist <= 50; })
+    .sort(function (a, b) { return a._dist - b._dist; });
+  if (!spots.length) {
+    var q = encodeURIComponent((label || "Wisconsin") + " fishing report");
+    list.innerHTML = '<p class="spots-empty">No tracked spots within 50 miles of here yet. These cover Wisconsin waters:</p>' +
+      '<div class="spot-row"><div class="spot-name">Statewide fishing reports</div>' +
+      '<div class="spot-links"><a href="https://fishingreporthub.com/wisconsin" target="_blank" rel="noopener">Fishing Report Hub</a>' +
+      '<a href="https://www.google.com/search?q=' + q + '" target="_blank" rel="noopener">Search for reports</a></div></div>';
+  } else {
+    list.innerHTML = spots.map(function (sp) {
+      var links = sp.reports.map(function (r) {
+        return '<a href="' + _escapeHtml(r.url) + '" target="_blank" rel="noopener">' + _escapeHtml(r.label) + '</a>';
+      }).join("");
+      return '<div class="spot-row">' +
+        '<div class="spot-head"><span class="spot-name">' + _escapeHtml(sp.name) + '</span>' +
+        '<span class="spot-dist">' + Math.round(sp._dist) + ' mi</span></div>' +
+        '<div class="spot-meta">' + _escapeHtml(sp.water) + ' &bull; ' + _escapeHtml(sp.species.join(", ")) + '</div>' +
+        '<div class="spot-links">' + links + '</div>' +
+        '</div>';
+    }).join("");
+  }
+  modal.hidden = false;
+  document.body.classList.add("spots-open");
+}
+function closeSpotsPopup() {
+  var modal = document.getElementById("spotsModal");
+  if (modal) modal.hidden = true;
+  document.body.classList.remove("spots-open");
+}
+(function initSpots() {
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (t && t.closest && t.closest("[data-close-spots]")) { closeSpotsPopup(); return; }
+    if (t && t.id === "wx-spots-btn") {
+      var cur = TFF_SPOTS.current;
+      if (cur) showSpotsPopup(cur.lat, cur.lon, cur.label);
+    }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") closeSpotsPopup();
+  });
 })();
 
 /* ── YouTube uploads ── */
@@ -972,7 +1074,7 @@ function initFishMap(fishmap){
 // ══════════════════════════════════════════════════════
 async function loadSiteData() {
   try {
-    const [site, episodes, gear, weather, fishwall, fishmap, social, blog, substack] = await Promise.all([
+    const [site, episodes, gear, weather, fishwall, fishmap, social, blog, substack, spots] = await Promise.all([
       fetch('site.json').then(r => r.json()),
       fetch('episodes.json').then(r => r.json()),
       fetch('gear.json').then(r => r.json()),
@@ -981,8 +1083,10 @@ async function loadSiteData() {
       fetch('fishmap.json').then(r => r.json()),
       fetch('social.json').then(r => r.json()),
       fetch('blog.json').then(r => r.json()).catch(() => []),
-      fetch('substack.json').then(r => r.json()).catch(() => [])
+      fetch('substack.json').then(r => r.json()).catch(() => []),
+      fetch('spots.json').then(r => r.json()).catch(() => [])
     ]);
+    if (spots && spots.length) TFF_SPOTS.data = spots;
 
     // ── Site / Hero ──
     const heroTag = document.querySelector('.hero-tag');
