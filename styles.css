@@ -17,6 +17,11 @@
   --ember: #a85a3a;
   --campfire: #c4713a;
   --walleye-gold: #c4a245;
+  --bite-green: #4a7c2f;
+  --bite-yellow: #c9a227;
+  --bite-orange: #cf7a26;
+  --bite-red: #b93226;
+  --bite-deepred: #7a1a1a;
   --text: #2a2520;
   --text-mid: #5a5248;
   --text-light: #7a7268;
@@ -116,7 +121,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(26,43,28,0.9
 .weather-inner{max-width:1060px;margin:0 auto}
 .weather-header{margin-bottom:2.5rem}
 .weather-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:1rem}
-.wx-card{background:var(--warm-white);border:1px solid var(--sand);border-radius:6px;padding:1.5rem;text-align:center;transition:all .3s;position:relative;overflow:hidden}
+.wx-card{background:var(--warm-white);border:1px solid var(--sand);border-radius:6px;padding:1.5rem;text-align:center;transition:all .3s;position:relative}
 .wx-card:hover{border-color:var(--pine);transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,.08)}
 .wx-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--pine);transform:scaleX(0);transition:transform .3s}
 .wx-card:hover::before{transform:scaleX(1)}
@@ -124,10 +129,15 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(26,43,28,0.9
 .wx-label{font-size:.65rem;text-transform:uppercase;letter-spacing:2px;color:var(--text-light);margin-bottom:.5rem}
 .wx-value{font-family:'Bebas Neue',sans-serif;font-size:2rem;color:var(--pine-deep);line-height:1}
 .wx-detail{font-size:.75rem;color:var(--text-light);margin-top:.3rem}
+.wx-info{position:absolute;top:.55rem;right:.55rem;width:20px;height:20px;border-radius:50%;border:1px solid var(--sand);background:#fff;color:var(--text-light);font-family:'DM Sans',sans-serif;font-size:.7rem;font-weight:700;font-style:italic;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;z-index:3}
+.wx-info:hover,.wx-info:focus-visible{border-color:var(--pine);color:var(--pine);outline:none}
+.wx-tip{position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:30;background:var(--pine-deep);color:var(--cream);border-radius:6px;padding:.85rem 1rem;font-family:'DM Sans',sans-serif;font-size:.8rem;line-height:1.55;text-align:left;opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity .18s,transform .18s,visibility .18s;box-shadow:0 10px 28px rgba(0,0,0,.22);pointer-events:none}
+.wx-tip::before{content:'';position:absolute;top:-5px;right:14px;width:10px;height:10px;background:var(--pine-deep);transform:rotate(45deg)}
+.wx-card.show-tip .wx-tip,.wx-info:hover + .wx-tip,.wx-info:focus-visible + .wx-tip{opacity:1;visibility:visible;transform:translateY(0)}
 .wx-bite-meter{margin-top:2rem;background:var(--warm-white);border:1px solid var(--sand);border-radius:6px;padding:2rem;display:flex;align-items:center;gap:2rem}
-.bite-gauge{flex-shrink:0;width:120px;height:120px;border-radius:50%;background:conic-gradient(var(--moss) 0% 72%,var(--sand) 72% 100%);display:flex;align-items:center;justify-content:center}
+.bite-gauge{flex-shrink:0;width:120px;height:120px;border-radius:50%;background:conic-gradient(var(--bite-green) 0% 72%,var(--sand) 72% 100%);display:flex;align-items:center;justify-content:center}
 .bite-gauge-inner{width:88px;height:88px;border-radius:50%;background:var(--warm-white);display:flex;align-items:center;justify-content:center;flex-direction:column}
-.bite-score{font-family:'Bebas Neue',sans-serif;font-size:2.4rem;color:var(--moss);line-height:1}
+.bite-score{font-family:'Bebas Neue',sans-serif;font-size:2.4rem;color:var(--bite-green);line-height:1}
 .bite-score-label{font-size:.6rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--text-light)}
 .bite-info h3{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;color:var(--pine-deep);letter-spacing:1px;margin-bottom:.5rem}
 .bite-info p{font-family:'Source Serif 4',serif;font-size:.9rem;color:var(--text-mid);line-height:1.7;font-weight:300}
