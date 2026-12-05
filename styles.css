@@ -134,6 +134,28 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(26,43,28,0.9
 .wx-tip{position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:30;background:var(--pine-deep);color:var(--cream);border-radius:6px;padding:.85rem 1rem;font-family:'DM Sans',sans-serif;font-size:.8rem;line-height:1.55;text-align:left;opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity .18s,transform .18s,visibility .18s;box-shadow:0 10px 28px rgba(0,0,0,.22);pointer-events:none}
 .wx-tip::before{content:'';position:absolute;top:-5px;right:14px;width:10px;height:10px;background:var(--pine-deep);transform:rotate(45deg)}
 .wx-card.show-tip .wx-tip,.wx-info:hover + .wx-tip,.wx-info:focus-visible + .wx-tip{opacity:1;visibility:visible;transform:translateY(0)}
+
+/* NEARBY FISHING REPORTS POPUP */
+.spots-modal{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:1rem}
+.spots-modal[hidden]{display:none}
+.spots-backdrop{position:absolute;inset:0;background:rgba(26,43,28,.55);backdrop-filter:blur(2px)}
+.spots-card{position:relative;background:var(--warm-white);border:1px solid var(--sand);border-radius:10px;max-width:520px;width:100%;max-height:85vh;overflow-y:auto;padding:2rem 2rem 1.5rem;box-shadow:0 24px 64px rgba(0,0,0,.3)}
+.spots-close{position:absolute;top:.7rem;right:.9rem;border:none;background:none;font-size:1.6rem;line-height:1;color:var(--text-light);cursor:pointer;padding:.2rem}
+.spots-close:hover{color:var(--pine-deep)}
+.spots-card h3{font-family:'Bebas Neue',sans-serif;font-size:1.7rem;color:var(--pine-deep);letter-spacing:1px;margin:.4rem 0 .5rem}
+.spots-sub{font-family:'Source Serif 4',serif;font-size:.9rem;color:var(--text-mid);font-weight:300;line-height:1.6;margin-bottom:1.2rem}
+.spots-list{display:flex;flex-direction:column;gap:.9rem}
+.spot-row{border:1px solid var(--sand);border-radius:6px;padding:.9rem 1rem;background:#fff}
+.spot-head{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem}
+.spot-name{font-weight:700;font-size:.95rem;color:var(--pine-deep)}
+.spot-dist{font-size:.75rem;color:var(--text-light);white-space:nowrap}
+.spot-meta{font-size:.78rem;color:var(--text-mid);margin:.25rem 0 .6rem}
+.spot-links{display:flex;flex-wrap:wrap;gap:.4rem}
+.spot-links a{font-size:.75rem;padding:.3rem .7rem;border:1px solid var(--pine);border-radius:20px;color:var(--pine);text-decoration:none}
+.spot-links a:hover{background:var(--pine);color:var(--cream)}
+.spots-empty{font-size:.85rem;color:var(--text-mid);line-height:1.6;margin-bottom:.5rem}
+.spots-foot{font-size:.72rem;color:var(--stone);line-height:1.5;margin-top:1.2rem;font-style:italic}
+body.spots-open{overflow:hidden}
 .wx-bite-meter{margin-top:2rem;background:var(--warm-white);border:1px solid var(--sand);border-radius:6px;padding:2rem;display:flex;align-items:center;gap:2rem}
 .bite-gauge{flex-shrink:0;width:120px;height:120px;border-radius:50%;background:conic-gradient(var(--bite-green) 0% 72%,var(--sand) 72% 100%);display:flex;align-items:center;justify-content:center}
 .bite-gauge-inner{width:88px;height:88px;border-radius:50%;background:var(--warm-white);display:flex;align-items:center;justify-content:center;flex-direction:column}
