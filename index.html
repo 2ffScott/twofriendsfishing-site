@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300&family=Caveat:wght@500;600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<link rel="stylesheet" href="styles.css?v=11">
+<link rel="stylesheet" href="styles.css?v=12">
 </head>
 <body>
 
@@ -170,11 +170,11 @@
       <p id="wx-zip-error" class="wx-zip-error" hidden></p>
     </div>
     <div class="weather-grid">
-      <div class="wx-card"><span class="wx-icon">🌡️</span><div class="wx-label">Air Temp</div><div class="wx-value">47°F</div><div class="wx-detail">Feels like 42°F</div></div>
-      <div class="wx-card"><span class="wx-icon">💨</span><div class="wx-label">Wind</div><div class="wx-value">8 MPH</div><div class="wx-detail">SSW &bull; Gusts to 14</div></div>
-      <div class="wx-card"><span class="wx-icon">📊</span><div class="wx-label">Barometer</div><div class="wx-value">30.12</div><div class="wx-detail">Falling slowly ↓</div></div>
-      <div class="wx-card"><span class="wx-icon">🌙</span><div class="wx-label">Moon Phase</div><div class="wx-value">Waxing</div><div class="wx-detail">68% illumination</div></div>
-      <div class="wx-card"><span class="wx-icon">☁️</span><div class="wx-label">Cloud Cover</div><div class="wx-value">85%</div><div class="wx-detail">Overcast</div></div>
+      <div class="wx-card"><span class="wx-icon">🌡️</span><div class="wx-label">Air Temp</div><div class="wx-value">47°F</div><div class="wx-detail">Feels like 42°F</div><button class="wx-info" type="button" aria-label="How air temperature affects the bite" aria-expanded="false">i</button><div class="wx-tip" role="tooltip">Air temperature drives water temperature, and water temperature drives feeding. The sweet spot is 55–70°F; below 35°F or above 85°F the bite slows for nearly everything. Walleye and smallmouth feed best at 45–62°F, northern pike at 50–65°F, largemouth at 60–78°F. Perch stay active in the cold, even under ice.</div></div>
+      <div class="wx-card"><span class="wx-icon">💨</span><div class="wx-label">Wind</div><div class="wx-value">8 MPH</div><div class="wx-detail">SSW &bull; Gusts to 14</div><button class="wx-info" type="button" aria-label="How wind affects the bite" aria-expanded="false">i</button><div class="wx-tip" role="tooltip">A steady wind stacks baitfish against windblown banks, and the fish follow. 5–15 mph is the sweet spot; under 3 mph the water goes flat and fish get wary, and over 20 mph boat control gets hard and bait scatters. Walleye and northern pike feed hardest in an 8–18 mph wind on a windblown shoreline.</div></div>
+      <div class="wx-card"><span class="wx-icon">📊</span><div class="wx-label">Barometer</div><div class="wx-value">30.12</div><div class="wx-detail">Falling slowly ↓</div><button class="wx-info" type="button" aria-label="How barometric pressure affects the bite" aria-expanded="false">i</button><div class="wx-tip" role="tooltip">Pressure trend is the biggest lever in the bite score. A fast-falling barometer ahead of a front is the best feeding window there is; falling pressure is good, steady pressure keeps fish predictable, and rising pressure behind a front usually means a slower midday bite. Walleye and northern pike feed up as pressure falls; musky tend to go quiet.</div></div>
+      <div class="wx-card"><span class="wx-icon">🌙</span><div class="wx-label">Moon Phase</div><div class="wx-value">Waxing</div><div class="wx-detail">68% illumination</div><button class="wx-info" type="button" aria-label="How moon phase affects the bite" aria-expanded="false">i</button><div class="wx-tip" role="tooltip">Full and new moons line up stronger feeding windows and earn a small bump in the score; quarter moons are neutral. The moon shifts the overall rating, not individual species — every species on the board moves with it.</div></div>
+      <div class="wx-card"><span class="wx-icon">☁️</span><div class="wx-label">Cloud Cover</div><div class="wx-value">85%</div><div class="wx-detail">Overcast</div><button class="wx-info" type="button" aria-label="How cloud cover affects the bite" aria-expanded="false">i</button><div class="wx-tip" role="tooltip">Cloud cover is low light, and low light has fish roaming. Overcast skies at 70% cover or more are prime; 40–70% is good; under 15% the sun pushes fish tight to cover, so flip the shady side. Walleye, smallmouth, and largemouth all feed harder under cloud.</div></div>
     </div>
     <div class="wx-bite-meter">
       <div class="bite-gauge"><div class="bite-gauge-inner"><div class="bite-score">7.2</div><div class="bite-score-label">Bite Rating</div></div></div>
@@ -705,6 +705,16 @@ function fetchNWSWeather(lat, lon) {
   });
 }
 
+function _biteColor(score) {
+  // Bite rating gradient: green at the top, then yellow, orange, red, deep red.
+  // Bands line up with the GOOD / FAIR / SLOW rating thresholds.
+  if (score >= 7) return "#4a7c2f";
+  if (score >= 5.5) return "#c9a227";
+  if (score >= 4.5) return "#cf7a26";
+  if (score >= 2) return "#b93226";
+  return "#7a1a1a";
+}
+
 function renderWeather(weather) {
   var wxCards = document.querySelectorAll('.wx-value');
   var wxDetails = document.querySelectorAll('.wx-detail');
@@ -719,7 +729,7 @@ function renderWeather(weather) {
   if (wxDetails[3]) wxDetails[3].textContent = weather.moon_detail;
   if (wxDetails[4]) wxDetails[4].textContent = weather.cloud_cover_detail || "—";
   var biteScore = document.querySelector('.bite-score');
-  if (biteScore) biteScore.textContent = weather.bite_score;
+  if (biteScore) { biteScore.textContent = weather.bite_score; biteScore.style.color = _biteColor(weather.bite_score); }
   var biteH3 = document.querySelector('.bite-info h3');
   if (biteH3) biteH3.textContent = "TODAY'S BITE FORECAST: " + weather.bite_rating;
   var biteP = document.querySelector('.bite-info p');
@@ -727,7 +737,7 @@ function renderWeather(weather) {
   var biteGauge = document.querySelector('.bite-gauge');
   if (biteGauge) {
     var pct = (weather.bite_score / 10) * 100;
-    biteGauge.style.background = "conic-gradient(var(--moss) 0% " + pct + "%, var(--sand) " + pct + "% 100%)";
+    biteGauge.style.background = "conic-gradient(" + _biteColor(weather.bite_score) + " 0% " + pct + "%, var(--sand) " + pct + "% 100%)";
   }
   var speciesTags = document.querySelector('.bite-species');
   if (speciesTags) {
@@ -805,6 +815,30 @@ function fetchLiveWeather() {
 })();
 
 /* ── YouTube uploads ── */
+
+/* Weather card info buttons: tap/click toggles the tooltip (hover works too). */
+(function initWxInfo() {
+  document.addEventListener("click", function (e) {
+    var btn = (e.target && e.target.closest) ? e.target.closest(".wx-info") : null;
+    document.querySelectorAll(".wx-card.show-tip").forEach(function (card) {
+      if (!btn || !card.contains(btn)) { card.classList.remove("show-tip"); }
+    });
+    if (btn) {
+      var card = btn.closest(".wx-card");
+      var open = card.classList.toggle("show-tip");
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      document.querySelectorAll(".wx-card.show-tip").forEach(function (card) {
+        card.classList.remove("show-tip");
+        var b = card.querySelector(".wx-info");
+        if (b) b.setAttribute("aria-expanded", "false");
+      });
+    }
+  });
+})();
 
 function _escapeHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
